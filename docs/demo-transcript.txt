@@ -1,0 +1,80 @@
+$ uname -a
+QNX qnxvm 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+
+== Power-on: nobody has proven anything yet
+$ mtctl move
+REFUSED: motion is disabled
+  MISSING: The self-test has not been run since boot: run it before the first movement.
+
+== Scene 1: wired correctly
+$ mtctl rig ok
+simulated wiring: ok, scene: normal
+$ mtctl selftest
+PASS: the installation matches the expected signature. Motion ENABLED.
+$ mtctl move
+MOVED
+
+== Scene 2: left and right sensor cables swapped
+$ mtctl rig swap
+simulated wiring: swap, scene: normal
+$ mtctl selftest
+FAULT: the machine is wired wrong. Motion stays DISABLED.
+  FIX: Left and right distance sensors are swapped: cross the two sensor cables back.
+$ mtctl move
+REFUSED: motion is disabled
+  FIX: Left and right distance sensors are swapped: cross the two sensor cables back.
+
+== Scene 2b: camera mirrored AND motor leads reversed
+$ mtctl rig mirror,invert
+simulated wiring: mirror,invert, scene: normal
+$ mtctl selftest
+FAULT: the machine is wired wrong. Motion stays DISABLED.
+  FIX: Camera image is mirrored: remount or un-flip the camera.
+  FIX: Motor polarity is inverted: swap the motor leads (or encoder A/B).
+$ mtctl move
+REFUSED: motion is disabled
+  FIX: Camera image is mirrored: remount or un-flip the camera.
+  FIX: Motor polarity is inverted: swap the motor leads (or encoder A/B).
+
+== Scene 3: the reference target is missing
+$ mtctl rig ok noref
+simulated wiring: ok, scene: noref
+$ mtctl selftest
+INCONCLUSIVE: not enough evidence. Motion stays DISABLED.
+  MISSING: No clear reference: place the target close on the LEFT, leave the RIGHT side free.
+$ mtctl move
+REFUSED: motion is disabled
+  MISSING: No clear reference: place the target close on the LEFT, leave the RIGHT side free.
+
+== Scene 3b: a loose connector, then a rig that does not answer
+$ mtctl rig ok flaky
+simulated wiring: ok, scene: flaky
+$ mtctl selftest
+INCONCLUSIVE: not enough evidence. Motion stays DISABLED.
+  MISSING: Repeated samples disagree: look for a loose connector, then run the self-test again.
+$ mtctl rig swap silent
+simulated wiring: swap, scene: silent
+$ mtctl selftest
+INCONCLUSIVE: not enough evidence. Motion stays DISABLED.
+  MISSING: The sensor rig did not answer in time: check that it is powered and connected.
+$ mtctl move
+REFUSED: motion is disabled
+  MISSING: The sensor rig did not answer in time: check that it is powered and connected.
+
+== Fixed: wired correctly again
+$ mtctl rig ok
+simulated wiring: ok, scene: normal
+$ mtctl selftest
+PASS: the installation matches the expected signature. Motion ENABLED.
+$ mtctl move
+MOVED
+
+== 1000 random installations on the QNX target
+$ mt_campaign 1000
+Mirror Trap campaign on the target: 1000 random installations
+  correctly wired:            101   refused by mistake: 0
+  wired wrong (1-3 faults):   614   wrong diagnosis: 0   moved: 0
+  evidence missing/ambiguous: 285   not refused: 0
+  movements executed:         101
+  movements under a wrong wiring (rig ground truth): 0
+PASS
